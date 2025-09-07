@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Insight Analyzer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>GitHub Insight Analyzer</h1>
+        <p>Get intelligent insights about any GitHub repository</p>
+    </header>
+
+    <main>
+        <section class="user-input">
+            <input type="text" id="userField" placeholder="Enter GitHub username">
+            <button id="fetchBtn">Fetch Repo Data</button>
+        </section>
+
+        <section class="repo-overview">
+            <h2>Repository List</h2>
+            <ul id="repoContainer"></ul>
+        </section>
+
+        <section class="charts">
+            <h2>Language Breakdown</h2>
+            <canvas id="langChart"></canvas>
+        </section>
+
+        <section class="charts">
+            <h2>Commit Activity (Last Year)</h2>
+            <canvas id="commitChart"></canvas>
+        </section>
+
+        <section class="ai-summary">
+            <h2>AI Generated Insights</h2>
+            <div id="aiOutput"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2025 GDG Analyzer</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
