@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "../gdg-dashboard"
+		},
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "github-anaylzer"
+	}
+}
