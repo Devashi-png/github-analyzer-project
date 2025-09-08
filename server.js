@@ -1,43 +1,87 @@
+// server.js
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import OpenAI from 'openai';
+import { Octokit } from '@octokit/rest';
+import { OpenAI } from 'openai';  // Make sure this import is correct
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));  // Large payloads ke liye limit set karo
+app.use(express.json({ limit: '5mb' }));
 
 const aiClient = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY
 });
 
+const octokit = new Octokit({
+    auth: process.env.GITHUB_TOKEN
+});
+
+// Route to fetch GitHub repos
+app.post('/api/github-repos', async (req, res) => {
+    const { username } = req.body;
+
+    try {
+        const response = await octokit.repos.listForUser({
+            username,
+            per_page: 100
+        });
+
+        res.json(response.data);
+    } catch (err) {
+        console.error('GitHub API error:', err);
+        res.status(500).json({ error: 'Failed to fetch repos.' });
+    }
+});
+
+// Route to fetch AI insights for repos
 app.post('/api/ai', async (req, res) => {
     const { repoData } = req.body;
 
     try {
-        const summaryText = repoData.map(r => `${r.name}: ⭐${r.stargazers_count}, 🍴${r.forks_count}`).join('\n');
+        if (!repoData || repoData.length === 0) {
+            return res.status(400).json({ error: 'No repository data provided.' });
+        }
+
+        const summaryText = repoData
+            .map(r => `${r.name}: ⭐${r.stargazers_count}, 🍴${r.forks_count}, Language: ${r.language || 'N/A'}`)
+            .join('\n');
 
         const response = await aiClient.chat.completions.create({
-            model: 'gpt-3.5-turbo',
             messages: [
                 { role: 'system', content: 'You are a smart assistant analyzing GitHub repositories.' },
-                { role: 'user', content: `Provide a summary, language insight, and contribution patterns for these repos:\n${summaryText}` }
+                { role: 'user', content: `Provide a concise summary, language insights, and contribution patterns for these repositories:\n${summaryText}` }
             ],
+            model: 'gpt-3.5-turbo',
             max_tokens: 300
         });
 
-        console.log('OpenAI Response:', response);  // Debugging purpose
-
-        const insights = response.choices?.[0]?.message?.content || 'No insights generated.';
-        res.json({ insights });
+        res.json({ insights: response.choices[0].message.content });
     } catch (err) {
         console.error('AI call error:', err);
-        res.status(500).json({ insights: 'AI insights temporarily unavailable due to API error.' });
+        res.status(500).json({ error: 'AI insights temporarily unavailable due to API error.' });
     }
 });
 
-app.listen(5000, () => {
-    console.log('AI backend running on port 5000');
+// Optional: fetch commit activity per repo
+app.get('/api/commits/:owner/:repo', async (req, res) => {
+    const { owner, repo } = req.params;
+
+    try {
+        const commitStats = await octokit.repos.getCommitActivityStats({
+            owner,
+            repo
+        });
+
+        res.json(commitStats.data);
+    } catch (err) {
+        console.error('GitHub commit stats error:', err);
+        res.status(500).json({ error: 'Failed to fetch commit activity.' });
+    }
 });
+
+// Start server
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`AI + GitHub backend running on port ${PORT}`));
